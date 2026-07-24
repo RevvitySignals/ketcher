@@ -211,6 +211,80 @@ class StructEditor extends Component<StructEditorProps, StructEditorState> {
     setupEditor(this.editor, props, this.props);
   }
 
+  onMessage = (msg: { info?: string }) => {
+    const el = this.logRef.current;
+    if (!el) return;
+    if (msg.info && this.props.showAttachmentPoints) {
+      try {
+        const parsedInfo = JSON.parse(msg.info);
+        el.innerHTML = `Atom Id: ${parsedInfo.atomid}, Bond Id: ${parsedInfo.bondid}`;
+      } catch (e) {
+        KetcherLogger.error(
+          'StructEditor.tsx::StructEditor::componentDidMount',
+          e,
+        );
+        el.innerHTML = msg.info;
+      }
+      el.classList.add(classes.visible);
+    } else {
+      el.classList.remove(classes.visible);
+    }
+  };
+
+  onCursor = (csr: {
+    status: string;
+    cursorPosition: { clientX: number; clientY: number };
+  }) => {
+    switch (csr.status) {
+      case 'enable': {
+        this.editorRef.current?.classList.add(classes.enableCursor);
+        const { left, top, right, bottom } =
+          this.editorRef.current?.getBoundingClientRect() ?? {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+          };
+
+        const clientX = csr.cursorPosition.clientX;
+        const clientY = csr.cursorPosition.clientY;
+
+        const handShouldBeShown =
+          clientX >= left &&
+          clientX <= right &&
+          clientY >= top &&
+          clientX <= bottom;
+        if (!this.state.enableCursor && handShouldBeShown) {
+          this.setState({
+            enableCursor: true,
+          });
+        }
+        break;
+      }
+
+      case 'move':
+      case 'mouseover': {
+        this.editorRef.current?.classList.add(classes.enableCursor);
+        this.setState({
+          enableCursor: true,
+        });
+        break;
+      }
+
+      case 'disable':
+      case 'leave': {
+        this.editorRef.current?.classList.remove(classes.enableCursor);
+        this.setState({
+          enableCursor: false,
+        });
+        break;
+      }
+
+      default:
+        break;
+    }
+  };
+
   componentDidMount() {
     const prevKetcher = this.props.prevKetcherId
       ? ketcherProvider.getKetcher(this.props.prevKetcherId)
@@ -239,25 +313,7 @@ class StructEditor extends Component<StructEditorProps, StructEditorState> {
     setupEditor(this.editor, this.props);
     if (this.props.onInit) this.props.onInit(this.editor);
 
-    this.editor.event.message.add((msg) => {
-      const el = this.logRef.current;
-      if (!el) return;
-      if (msg.info && this.props.showAttachmentPoints) {
-        try {
-          const parsedInfo = JSON.parse(msg.info);
-          el.innerHTML = `Atom Id: ${parsedInfo.atomid}, Bond Id: ${parsedInfo.bondid}`;
-        } catch (e) {
-          KetcherLogger.error(
-            'StructEditor.tsx::StructEditor::componentDidMount',
-            e,
-          );
-          el.innerHTML = msg.info;
-        }
-        el.classList.add(classes.visible);
-      } else {
-        el.classList.remove(classes.visible);
-      }
-    });
+    this.editor.event.message.add(this.onMessage);
 
     this.editor.event.tooltip.add((data) => {
       const message = data ? data.message : undefined;
@@ -267,56 +323,7 @@ class StructEditor extends Component<StructEditorProps, StructEditorState> {
       });
     });
 
-    this.editor.event.cursor.add((csr) => {
-      switch (csr.status) {
-        case 'enable': {
-          this.editorRef.current?.classList.add(classes.enableCursor);
-          const { left, top, right, bottom } =
-            this.editorRef.current?.getBoundingClientRect() ?? {
-              left: 0,
-              top: 0,
-              right: 0,
-              bottom: 0,
-            };
-
-          const clientX = csr.cursorPosition.clientX;
-          const clientY = csr.cursorPosition.clientY;
-
-          const handShouldBeShown =
-            clientX >= left &&
-            clientX <= right &&
-            clientY >= top &&
-            clientX <= bottom;
-          if (!this.state.enableCursor && handShouldBeShown) {
-            this.setState({
-              enableCursor: true,
-            });
-          }
-          break;
-        }
-
-        case 'move':
-        case 'mouseover': {
-          this.editorRef.current?.classList.add(classes.enableCursor);
-          this.setState({
-            enableCursor: true,
-          });
-          break;
-        }
-
-        case 'disable':
-        case 'leave': {
-          this.editorRef.current?.classList.remove(classes.enableCursor);
-          this.setState({
-            enableCursor: false,
-          });
-          break;
-        }
-
-        default:
-          break;
-      }
-    });
+    this.editor.event.cursor.add(this.onCursor);
 
     this.editor.event.message.dispatch({
       info: JSON.stringify(this.props.toolOpts),

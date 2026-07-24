@@ -1,6 +1,7 @@
 {
   "name": "ketcher",
   "private": true,
+  "packageManager": "pnpm@10.28.2",
   "workspaces": [
     "packages/ketcher-core",
     "packages/ketcher-standalone",

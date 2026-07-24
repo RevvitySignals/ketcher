@@ -14,6 +14,9 @@
  * limitations under the License.
  ***************************************************************************/
 
+import { ElementsTable } from './script/ui/views/modal/components/PeriodTable/components';
+import AtomInfo from './script/ui/views/modal/components/PeriodTable/components/AtomInfo';
+
 export * from './Editor';
 export * from './script';
 export * from './constants';
@@ -21,3 +24,8 @@ export * from './components';
 export * from './utils';
 export { AppContext } from './contexts';
 export { default as i18n } from './i18n/i18n';
+
+export { couldBeSaved } from './script/ui/data/convert/structConverter';
+
+export { ElementsTable };
+export { AtomInfo };

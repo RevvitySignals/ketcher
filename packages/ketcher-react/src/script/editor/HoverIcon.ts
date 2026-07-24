@@ -42,7 +42,7 @@ export class HoverIcon {
     clientArea.addEventListener('mouseleave', this.onMouseLeave);
   }
 
-  set fill(fillColor: AtomColor) {
+  set fill(fillColor: AtomColor | '') {
     this._fill = fillColor;
     this.element.attr('fill', fillColor);
   }

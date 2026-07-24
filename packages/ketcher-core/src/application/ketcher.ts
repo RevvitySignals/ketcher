@@ -557,6 +557,7 @@ export class Ketcher {
   async setMolecule(
     structStr: string,
     options?: SetMoleculeOptions,
+    rescale = false,
   ): Promise<void | undefined> {
     const macromoleculesEditor = provideEditorInstance();
     if (macromoleculesEditor?.isSequenceEditInRNABuilderMode) return;
@@ -581,7 +582,7 @@ export class Ketcher {
 
         const preserveCanvasPosition = options?.preserveCanvasPosition === true;
 
-        if (!preserveCanvasPosition) {
+        if (rescale && !preserveCanvasPosition) {
           struct.rescale();
         }
 

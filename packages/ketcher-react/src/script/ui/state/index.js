@@ -75,6 +75,16 @@ function getRootReducer(setEditor) {
         break;
       }
 
+      // TODO: troits fix unmount
+      //   case 'DONE':
+      //     if (action.type !== 'INIT') {
+      //       state = {
+      //         editor: undefined,
+      //         server: undefined,
+      //         options: undefined,
+      //       };
+      //     }
+
       case 'UPDATE': {
         const data = { ...action };
         delete data.type;
