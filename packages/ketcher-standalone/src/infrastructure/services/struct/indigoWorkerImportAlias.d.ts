@@ -22,5 +22,5 @@
  * the alias plugin and every build would get the same worker loader.
  */
 declare module '_indigo-worker-import-alias_' {
-  export function getIndigoWorker(): Worker;
+  export function createIndigoWorker(): Worker;
 }

@@ -4,9 +4,4 @@
 
 import IndigoWorker from 'web-worker:./../indigoWorker';
 
-let _indigoWorker: InstanceType<typeof IndigoWorker> | null = null;
-
-export function getIndigoWorker(): Worker {
-  _indigoWorker ??= new IndigoWorker();
-  return _indigoWorker;
-}
+export const createIndigoWorker = () => new IndigoWorker();
