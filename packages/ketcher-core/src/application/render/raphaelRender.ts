@@ -30,6 +30,7 @@ import { KetcherLogger } from 'utilities';
 import { CoordinateTransformation } from './coordinateTransformation';
 import { ScrollbarContainer } from './scrollbar';
 import { notifyRenderComplete } from './notifyRenderComplete';
+import { v4 as uuid4 } from 'uuid';
 import type { AttachmentPointName, MonomerItemType } from 'domain/types';
 import type { KetMonomerClass } from 'application/formatters/types/ket';
 import type { RnaPresetComponentKey } from 'application/editor/shared/customEvents';
@@ -105,9 +106,10 @@ export class Render {
   public options: RenderOptions;
   public combinedHover: Visel | null = null;
   public viewBox!: ViewBox;
+  public hoveredArrowId: string | undefined = undefined;
   private userOpts: Partial<RenderOptions>;
   private oldCb: Box2Abs | null = null;
-  private scrollbar: ScrollbarContainer;
+  public scrollbar: ScrollbarContainer;
   private resizeObserver: ResizeObserver | null = null;
   private _monomerCreationState: MonomerCreationState = null;
 
@@ -124,6 +126,7 @@ export class Render {
       options.width ?? '100%',
       options.height ?? '100%',
     );
+    this.paper.id = uuid4();
     this.sz = this.getCanvasSizeVector();
     this.options = defaultOptions(this.userOpts);
     if (reuseRestructIfExist && currentRender?.ctab) {
@@ -349,5 +352,20 @@ export class Render {
 
   set monomerCreationState(state: MonomerCreationState) {
     this._monomerCreationState = state;
+  }
+    
+  clearMarkers(ids: string[]): void {
+    const element: HTMLElement = this.paper.defs;
+    const children = element.getElementsByTagName('marker');
+    for (let i = children.length - 1; i >= 0; i--) {
+      const child = children[i];
+      if (
+        child.parentNode === element &&
+        child.id.startsWith('raphael-marker-') &&
+        ids.some((id) => child.id.endsWith(id))
+      ) {
+        element.removeChild(child);
+      }
+    }
   }
 }

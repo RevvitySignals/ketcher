@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@babel/runtime": "^7.26.10",
-    "indigo-ketcher": "1.49.0",
+    "indigo-ketcher": "file:../indigo-ketcher-local",
     "ketcher-core": "*",
     "lodash": "^4.18.1"
   },

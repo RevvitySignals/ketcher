@@ -75,6 +75,7 @@ function defaultOptions(renderOptions: Partial<RenderOptions>): RenderOptions {
     font: '30px Arial',
     fontszInPx: options.fontszInPx || labelFontSize,
     fontszsubInPx: options.fontszsubInPx || subFontSize,
+    fontLabelRatio: 1,
     fontRLabel: (options.fontszInPx || labelFontSize) * 1.2,
     fontRLogic: (options.fontszInPx || labelFontSize) * 0.7,
 

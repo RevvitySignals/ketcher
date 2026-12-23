@@ -45,7 +45,7 @@ import draw, {
   AP_WAVE_FAR_ALONG,
 } from '../draw';
 import util from '../util';
-import { assert, toFixed } from 'utilities';
+import { assert, IS_ACD, toFixed } from 'utilities';
 import type {
   RelativeBox,
   RenderPath,
@@ -96,6 +96,12 @@ class ReAtom extends ReObject {
     rectangle: Element;
   };
 
+  forceAttrs?: any;
+  highlightStyle: any;
+  fillColor: string | null | undefined = null;
+  fillScale: number | null | undefined = null;
+  previewColor: string | null | undefined = null;
+  prePreviewColor: string | null | undefined = null;
   private expandedMonomerAttachmentPoints?: Element | null;
 
   // Number of visel.boxes entries that belong to the atom's own label
@@ -119,6 +125,7 @@ class ReAtom extends ReObject {
 
     this.color = '#000000';
     this.component = -1;
+    this.highlightStyle = {};
   }
 
   static isSelectable(): true {
@@ -338,13 +345,73 @@ class ReAtom extends ReObject {
 
   getUnlabeledSelectionContour(render: Render, highlightPadding = 0) {
     const { paper, options } = render;
-    const { atomSelectionPlateRadius } = options;
+    let { atomSelectionPlateRadius } = options;
     const ps = Scale.modelToCanvas(this.a.pp, options);
-    return paper.circle(
-      ps.x,
-      ps.y,
-      atomSelectionPlateRadius + highlightPadding,
-    );
+    if (this.hasDecoration()) {
+      atomSelectionPlateRadius *= this.fillScale ?? 1;
+      let decoration = this.fillColor
+        ? paper
+            .circle(ps.x, ps.y, atomSelectionPlateRadius)
+            .attr(render.options.selectionStyle)
+            .attr({ fill: this.fillColor })
+        : null;
+      if (this.previewColor) {
+        const previewCircle = paper
+          .circle(ps.x, ps.y, atomSelectionPlateRadius * 0.7)
+          .attr(render.options.selectionStyle)
+          .attr({ fill: this.previewColor });
+        if (decoration) {
+          const set = paper.set();
+          set.push(previewCircle);
+          set.push(decoration);
+          decoration = set;
+        } else {
+          decoration = previewCircle;
+        }
+      } else {
+        if (this.prePreviewColor) {
+          const set = paper.set();
+
+          const d = `M${ps.x},${ps.y - atomSelectionPlateRadius * 0.7}
+            a${atomSelectionPlateRadius * 0.7},${atomSelectionPlateRadius * 0.7}
+            0 0,1
+            0,${2 * atomSelectionPlateRadius * 0.7}
+            a${atomSelectionPlateRadius * 0.7},${atomSelectionPlateRadius * 0.7}
+            0 0,1
+            0,-${2 * atomSelectionPlateRadius * 0.7}
+            M${ps.x},${ps.y - atomSelectionPlateRadius * 0.5}
+            a${atomSelectionPlateRadius * 0.5},${atomSelectionPlateRadius * 0.5}
+            0 0,0
+            0,${2 * atomSelectionPlateRadius * 0.5}
+            a${atomSelectionPlateRadius * 0.5},${atomSelectionPlateRadius * 0.5}
+            0 0,0
+            0,-${2 * atomSelectionPlateRadius * 0.5}`;
+
+          const prePreviewCircle = paper
+            .path(d)
+            .attr(render.options.selectionStyle)
+            .attr({ fill: this.prePreviewColor });
+
+          set.push(prePreviewCircle);
+
+          if (decoration) {
+            set.push(decoration);
+          }
+          return set;
+        }
+      }
+      return decoration;
+    } else {
+      return paper.circle(
+        ps.x,
+        ps.y,
+        atomSelectionPlateRadius + highlightPadding,
+      );
+    }
+  }
+
+  hasDecoration() {
+    return this.fillColor || this.previewColor || this.prePreviewColor;
   }
 
   getSelectionContour(render: Render, highlightPadding = 0) {
@@ -353,7 +420,7 @@ class ReAtom extends ReObject {
       (this.showLabel && this.a.implicitH !== 0) ||
       this.a.atomList !== null;
 
-    return hasLabel
+    return hasLabel && !this.hasDecoration()
       ? this.getLabeledSelectionContour(render, highlightPadding)
       : this.getUnlabeledSelectionContour(render, highlightPadding);
   }
@@ -409,7 +476,10 @@ class ReAtom extends ReObject {
     if (this.isPlateShouldBeHidden(atom, render)) {
       return null;
     }
-    return this.getSelectionContour(render).attr(options.selectionStyle);
+    const contour = this.getSelectionContour(render);
+    return this.hasDecoration()
+      ? contour
+      : contour.attr(options.selectionStyle);
   }
 
   // Keep atom available in DOM for tests even when the label is hidden
@@ -1117,20 +1187,23 @@ class ReAtom extends ReObject {
     }
 
     if (aamText.length > 0) {
-      text += `.${aamText}.`;
+      text += typeof this.a.aam === 'string' ? `${aamText}` : `.${aamText}.`;
     }
 
     if (text.length > 0) {
       const elem = Elements.get(this.a.label);
-      const aamPath = render.paper.text(ps.x, ps.y, text).attr({
+      const tmpPath = render.paper.text(ps.x, ps.y, text).attr({
         font: options.font,
-        'font-size': options.fontszsubInPx,
+        'font-size': options.fontszsubInPx * options.fontLabelRatio,
         fill:
           options.atomColoring && elem
             ? ElementColor[this.a.label]
             : DEFAULT_ATOM_COLOR,
       });
-      if (stereoLabel) {
+
+      const aamPath = this.forceAttrs ? tmpPath.attr(this.forceAttrs) : tmpPath;
+
+      if (stereoLabel && !this.forceAttrs) {
         // use dom element to change color of stereo label which is the first element
         // of just created text
         // text -> tspan
@@ -1152,7 +1225,6 @@ class ReAtom extends ReObject {
       }
       // estimate the shift backwards to account for the size of the aam/query text box itself
       t += util.shiftRayBox(ps, dir.negated(), Box2Abs.fromRelBox(aamBox));
-
       let perpShift = new Vec2(0, 0);
 
       if (
@@ -1171,7 +1243,7 @@ class ReAtom extends ReObject {
         );
       }
 
-      dir = dir.scaled(8 + t);
+      dir = dir.scaled((aamText.length > 0 ? 2 : 8) + t);
       pathAndRBoxTranslate(
         aamPath,
         aamBox,
@@ -1759,8 +1831,6 @@ function getLabelText(
 
   if (atom.atomList !== null) return atom.atomList.label();
 
-  if (atom.pseudo) return atom.pseudo;
-
   if (atom.alias) return atom.alias;
 
   if (
@@ -1987,7 +2057,7 @@ function showHydrogen(
     pathAndRBoxTranslate(
       hydrogenPath,
       hydrogenRbb,
-      data.rightMargin + 0.35 * hydrogenRbb.width + delta,
+      data.rightMargin + (IS_ACD ? 0.5 : 0.35) * hydrogenRbb.width + delta,
       0,
     );
     data.rightMargin += hydrogenRbb.width + delta;
@@ -2011,7 +2081,7 @@ function showHydrogen(
         hydroIndexPath,
         hydroIndexRbb,
         data.rightMargin +
-          0.15 * hydroIndexRbb.width * Math.min(options.zoom, 1) +
+          (IS_ACD ? 0.5 : 0.15) * hydroIndexRbb.width * Math.min(options.zoom, 1) +
           delta,
         0.2 * (atom.label?.rbb.height ?? 0),
       );
@@ -2023,7 +2093,7 @@ function showHydrogen(
       pathAndRBoxTranslate(
         hydroIndex.path,
         hydroIndex.rbb,
-        data.leftMargin - 0.4 * hydroIndex.rbb.width - delta,
+        data.leftMargin - (IS_ACD ? 0.5 : 0.4) * hydroIndex.rbb.width - delta,
         0.2 * (atom.label?.rbb.height ?? 0),
       );
       data.leftMargin -= hydroIndex.rbb.width + delta;
@@ -2032,7 +2102,7 @@ function showHydrogen(
       hydrogenPath,
       hydrogenRbb,
       data.leftMargin -
-        0.4 *
+        (IS_ACD ? 0.5 : 0.4) *
           hydrogenRbb.width *
           (implh > 1 && options.zoom < 1 ? options.zoom : 1) -
         delta,
@@ -2074,7 +2144,7 @@ function showWarning(
 
 function getAamText(atom: ReAtom) {
   let aamText = '';
-  if (atom.a.aam > 0) aamText += atom.a.aam;
+  if (typeof atom.a.aam === 'string' || atom.a.aam > 0) aamText += atom.a.aam;
   if (atom.a.invRet > 0) {
     if (aamText.length > 0) aamText += ',';
     if (atom.a.invRet === 1) aamText += 'Inv';

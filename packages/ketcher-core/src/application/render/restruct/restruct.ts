@@ -46,6 +46,7 @@ import { ReRGroupAttachmentPoint } from './rergroupAttachmentPoint';
 import { ReImage } from 'application/render/restruct/reImage';
 import { IMAGE_KEY, MULTITAIL_ARROW_KEY } from 'domain/constants';
 import { ReMultitailArrow } from './remultitailArrow';
+import { ReCorrArrow } from './recorrarrow';
 
 class ReStruct {
   public static readonly maps = {
@@ -64,6 +65,7 @@ class ReStruct {
     texts: ReText,
     [IMAGE_KEY]: ReImage,
     [MULTITAIL_ARROW_KEY]: ReMultitailArrow,
+    corrArrows: ReCorrArrow,
   } as const;
 
   public render: Render;
@@ -95,6 +97,7 @@ class ReStruct {
 
   public connectedComponents: Pool<Pile<number>> = new Pool();
   private readonly ccFragmentType: Pool<number> = new Pool();
+  public corrArrows: Pool<ReCorrArrow> = new Pool();
 
   private structChanged = false;
   public needRecalculateVisibleAtomsAndBonds = false;
@@ -113,6 +116,7 @@ class ReStruct {
   private readonly textsChanged: Map<number, ReText> = new Map();
   private readonly imagesChanged = new Map<number, ReImage>();
   private readonly multitailArrowsChanged = new Map<number, ReMultitailArrow>();
+  private readonly corrArrowsChanged: Map<number, ReCorrArrow> = new Map();
   private snappingBonds: number[] = [];
 
   // RNA preset component outlines (#9441). These span many atoms/bonds, so they
@@ -622,6 +626,7 @@ class ReStruct {
     this.showTexts();
     this.showImages();
     this.showMultitailArrows();
+    this.showCorrArrows();
     this.showHighlightOutlines();
     this.clearMarks();
 
@@ -831,6 +836,54 @@ class ReStruct {
     });
   }
 
+  showCorrArrows(): void {
+    const options = this.render.options;
+
+    this.corrArrowsChanged.forEach((_value, id) => {
+      const arrow = this.corrArrows.get(id);
+      if (!arrow) throw new Error(`Correlation arrow ${id} is missing`);
+      arrow.show(this, options);
+    });
+  }
+
+  setCorrArrows(params) {
+    const ids = new Set<string>();
+    const collectId = (value: unknown) => {
+      if (typeof value !== 'object' || value === null || !('id' in value)) return;
+      if (typeof value.id === 'string' || typeof value.id === 'number') {
+        ids.add(String(value.id));
+      }
+    };
+
+    this.corrArrows.forEach((arr) => {
+      const corr = arr as ReCorrArrow;
+      corr.hideArrowTooltip();
+
+      corr.visel.paths.forEach((path) => {
+        if ('type' in path && path.type === 'set' && 'forEach' in path && typeof path.forEach === 'function') {
+          path.forEach(collectId);
+        } else {
+          collectId(path);
+        }
+      });
+
+      this.clearVisel(arr.visel);
+    });
+
+    this.render.clearMarkers([...ids]);
+    this.corrArrows.clear();
+    this.render.hoveredArrowId = undefined;
+    if (!params) {
+      return;
+    }
+
+    for (let i = 0; i < params.length; i++) {
+      const reCorr = new ReCorrArrow(params[i]);
+      this.corrArrows.set(i, reCorr);
+      this.markItem('corrArrows', i, 1);
+    }
+  }
+
   loopRemove(loopId: number): void {
     const reloop = this.reloops.get(loopId);
     if (!reloop) {
@@ -1000,6 +1053,7 @@ class ReStruct {
               : (selection?.[map]?.includes(id) ?? false);
 
           this.showItemSelection(item, selected);
+          item.selectionPlate?.toBack();
         });
       }
     });
@@ -1062,6 +1116,10 @@ class ReStruct {
 
   isSnappingBond(bondId: number) {
     return this.snappingBonds.includes(bondId);
+  }
+
+  getLayers() {
+    return this.layers;
   }
 }
 

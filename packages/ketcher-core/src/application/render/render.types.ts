@@ -76,6 +76,7 @@ export type RenderOptions = {
   fontszUnit: MeasurementUnits;
   fontszsubUnit: MeasurementUnits;
   fontszsub: number;
+  fontLabelRatio: number;
   fontRLabel: number;
   fontRLogic: number;
 

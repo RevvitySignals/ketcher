@@ -41,3 +41,4 @@ export {
 
 export * from './utilities';
 export * from './types';
+export { SupportedFormat } from './application/formatters';

@@ -166,7 +166,7 @@ class Table extends Component<TableProps, TableState> {
     return (
       <Dialog
         headerContent={<HeaderContent />}
-        className={classes.elementsTable}
+        className={`${classes.elementsTable} acd-elements-table-class`}
         params={dialogParams}
         result={this.result}
         buttons={['Cancel', 'OK']}
@@ -182,7 +182,7 @@ class Table extends Component<TableProps, TableState> {
           ) : undefined
         }
       >
-        <div className={classes.periodTable}>
+        <div className={`${classes.periodTable} acd-period-table-class`}>
           <AtomInfo el={this.state.current} isInfo={this.state.isInfo} />
           <ElementsTable
             value={value}

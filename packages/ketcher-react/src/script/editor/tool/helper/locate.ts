@@ -381,7 +381,7 @@ function getElementsInPolygon(restruct: ReStruct, rr) {
 
 // TODO: test me see testPolygon from
 // 'Remove unused methods from render' commit
-function isPointInPolygon(r, p) {
+export function isPointInPolygon(r, p) {
   const d = new Vec2(0, 1);
   const n = d.rotate(Math.PI / 2);
   let v0 = Vec2.diff(r[r.length - 1], p);

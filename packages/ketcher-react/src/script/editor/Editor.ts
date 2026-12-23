@@ -303,6 +303,13 @@ class Editor implements KetcherEditor {
   lastEvent: Event | null;
   macromoleculeConvertionError: string | null | undefined;
 
+  domEvents: {
+    target: Node;
+    eventName: string;
+    eventListener: EventListenerOrEventListenerObject;
+    subHandler: (event: any) => void;
+  }[] = [];
+
   constructor(
     ketcherId: string,
     clientArea: HTMLElement,
@@ -370,7 +377,7 @@ class Editor implements KetcherEditor {
       monomerWizardStateChange: new Subscription<boolean>(),
     };
 
-    domEventSetup(this, clientArea);
+    this.domEvents = domEventSetup(this, clientArea);
     this.render.paper.canvas.setAttribute('data-testid', 'canvas');
   }
 
@@ -381,6 +388,17 @@ class Editor implements KetcherEditor {
       return false;
     }
     return !isEqual(this.historyStack[position - 1], this.#origin);
+  }
+
+  removeSubscriptions(): void {
+    this.hoverIcon.destroy();
+    this.domEvents.forEach((ev) => {
+      ev.target.removeEventListener(ev.eventName, ev.eventListener);
+      const subs = this.event[ev.eventName];
+      subs?.remove(ev.subHandler);
+    });
+
+    this.domEvents = [];
   }
 
   setOrigin(): void {
@@ -4270,8 +4288,22 @@ function useToolIfNeeded(
   return false;
 }
 
-function domEventSetup(editor: Editor, clientArea: HTMLElement) {
+function domEventSetup(
+  editor: Editor,
+  clientArea: HTMLElement,
+): {
+  target: Node;
+  eventName: string;
+  eventListener: EventListenerOrEventListenerObject;
+  subHandler: (event: any) => void;
+}[] {
   // TODO: addEventListener('resize', ...);
+  const res: {
+    target: Node;
+    eventName: string;
+    eventListener: EventListenerOrEventListenerObject;
+    subHandler: (event: any) => void;
+  }[] = [];
   const trackedDomEvents: {
     target: Node;
     eventName: string;
@@ -4323,12 +4355,14 @@ function domEventSetup(editor: Editor, clientArea: HTMLElement) {
     editor.event[eventName] = new DOMSubscription();
     const subs = editor.event[eventName];
 
-    target.addEventListener(eventName, (...args) => {
+    const eventListener: EventListenerOrEventListenerObject = (...args) => {
       if (window.isPolymerEditorTurnedOn) return;
       subs.dispatch(...args);
-    });
+    };
 
-    subs.add((event) => {
+    target.addEventListener(eventName, eventListener);
+
+    const subHandler = (event) => {
       updateLastCursorPosition(editor, event);
 
       if (
@@ -4368,8 +4402,14 @@ function domEventSetup(editor: Editor, clientArea: HTMLElement) {
       }
 
       return true;
-    }, -1);
+    };
+
+    subs.add(subHandler, -1);
+
+    res.push({ target, eventName, eventListener, subHandler });
   });
+
+  return res;
 }
 
 export { Editor };

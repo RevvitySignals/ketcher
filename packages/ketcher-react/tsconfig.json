@@ -18,5 +18,6 @@
     "src",
     "rollup-plugin-shims.d.ts",
     "../ketcher-core/src/typing.d.ts"
-  ]
+  ],
+  "exclude": []
 }

@@ -27,6 +27,7 @@ import {
 
 type Props = Omit<EditorProps, 'ketcherId'> & {
   disableMacromoleculesEditor?: boolean;
+  onUnmount?: () => void;
   monomersLibraryUpdate?: string | JSON;
   monomersLibraryReplace?: string | JSON;
 };
@@ -151,6 +152,12 @@ export const Editor = (props: Props) => {
   useEffect(() => {
     return () => {
       window.isPolymerEditorTurnedOn = false;
+
+      setTimeout(() => {
+        if (props?.onUnmount) {
+          props?.onUnmount();
+        }
+      });
     };
   }, []);
 

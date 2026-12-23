@@ -77,7 +77,9 @@ import {
   STRUCT_SERVICE_NO_RENDER_INITIALIZED_EVENT,
   DEFAULT_WORKER_TIMEOUT,
 } from './constants';
-import { getIndigoWorker } from '_indigo-worker-import-alias_';
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore
+import { createIndigoWorker } from '_indigo-worker-import-alias_';
 
 interface KeyValuePair {
   [key: string]: number | string | boolean | object;
@@ -207,12 +209,15 @@ function createTimeoutWrapper<T>(
   workerEvent: WorkerEvent,
   action: (data: OutputMessageWrapper<T>) => void,
   timeout: number = DEFAULT_WORKER_TIMEOUT,
+  matches: (data: OutputMessageWrapper<T>) => boolean = () => true,
 ): {
   setup: () => void;
 } {
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
   const wrappedAction = (data: OutputMessageWrapper<T>) => {
+    if (!matches(data)) return;
+    eventEmitter.off(workerEvent, wrappedAction);
     if (timeoutId) {
       clearTimeout(timeoutId);
     }
@@ -220,7 +225,7 @@ function createTimeoutWrapper<T>(
   };
 
   const setup = () => {
-    eventEmitter.once(workerEvent, wrappedAction);
+    eventEmitter.on(workerEvent, wrappedAction);
 
     if (timeout !== 0) {
       timeoutId = setTimeout(() => {
@@ -272,40 +277,50 @@ function makeMolResultAction(
 
 class IndigoService implements StructService {
   private readonly defaultOptions: StructServiceOptions;
-  private readonly worker: Worker;
+  private readonly worker: Worker = createIndigoWorker();
   private readonly EE: EventEmitter = new EventEmitter();
   private ketcherId: string | null = null;
 
+  private readonly onmessage = (e: MessageEvent<OutputMessage<string>>) => {
+    if (e.data.type === Command.Info) {
+      const callbackMethod = process.env.SEPARATE_INDIGO_RENDER
+        ? this.callIndigoNoRenderLoadedCallback
+        : this.callIndigoLoadedCallback;
+
+      callbackMethod();
+    }
+
+    const message: OutputMessage<string> = e.data;
+    if (message.type !== undefined) {
+      const event = messageTypeToEventMapping[message.type];
+      this.EE.emit(event, { data: message });
+    }
+  };
+
   constructor(defaultOptions: StructServiceOptions) {
     this.defaultOptions = defaultOptions;
-    this.worker = getIndigoWorker();
-    this.worker.onmessage = (e: MessageEvent<OutputMessage<string>>) => {
-      if (e.data.type === Command.Info) {
-        const callbackMethod = process.env.SEPARATE_INDIGO_RENDER
-          ? this.callIndigoNoRenderLoadedCallback
-          : this.callIndigoLoadedCallback;
-
-        callbackMethod();
-      }
-
-      const message: OutputMessage<string> = e.data;
-      if (message.type !== undefined) {
-        const event = messageTypeToEventMapping[message.type];
-        this.EE.emit(event, { data: message });
-      }
-    };
+    this.worker.addEventListener('message', this.onmessage);
   }
 
   public addKetcherId(ketcherId: string) {
     this.ketcherId = ketcherId;
   }
 
-  private getStandardServerOptions(options?: StructServiceOptions) {
+  private getStandardServerOptions(
+    options?: StructServiceOptions,
+    throwError = true,
+  ) {
     if (!options) {
       return this.defaultOptions;
     }
     if (!this.ketcherId) {
-      throw new Error('Cannot getting options because there are no ketcherId');
+      if (throwError) {
+        throw new Error(
+          'Cannot getting options because there are no ketcherId',
+        );
+      } else {
+        return this.defaultOptions;
+      }
     }
 
     return pickStandardServerOptions(this.ketcherId, options);
@@ -411,6 +426,7 @@ class IndigoService implements StructService {
         WorkerEvent.Convert,
         action,
         timeout,
+        ({ data }) => data.inputData === struct,
       );
 
       const monomerLibrary = JSON.stringify(
@@ -873,10 +889,11 @@ class IndigoService implements StructService {
         WorkerEvent.GenerateImageAsBase64,
         action,
         timeout,
+        ({ data }) => data.inputData === inputData,
       );
 
       const commandOptions: CommandOptions = {
-        ...this.getStandardServerOptions(restOptions),
+        ...this.getStandardServerOptions(restOptions, false),
         'render-label-mode': this.ketcherId
           ? getLabelRenderModeForIndigo(this.ketcherId)
           : undefined,
@@ -1000,8 +1017,8 @@ class IndigoService implements StructService {
   }
 
   public destroy() {
+    this.worker.removeEventListener('message', this.onmessage);
     this.worker.terminate();
-    this.worker.onmessage = null;
   }
 }
 

@@ -14,6 +14,12 @@ import alias from '@rollup/plugin-alias';
 import { license } from '../../license-banner.mjs';
 import replace from '@rollup/plugin-replace';
 import OMT from '@surma/rollup-plugin-off-main-thread';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+
+const indigoDirectory = dirname(
+  createRequire(import.meta.url).resolve('indigo-ketcher/binaryWasm'),
+);
 
 const mode = {
   PRODUCTION: 'production',
@@ -66,7 +72,9 @@ const baseConfig = {
     nodePolyfills(),
     resolvePlugin({ extensions }),
     commonjs(),
-    typescript(),
+    typescript({
+      tsconfigOverride: { compilerOptions: { ignoreDeprecations: '6.0' } },
+    }),
     babel({
       extensions,
       babelHelpers: 'runtime',
@@ -142,7 +150,7 @@ const configWithWasmFetch = {
     copy({
       targets: [
         {
-          src: '../../node_modules/indigo-ketcher/*.wasm',
+          src: join(indigoDirectory, '*.wasm'),
           dest: 'dist/binaryWasm',
         },
       ],
@@ -204,7 +212,7 @@ const configWithWasmWithoutRender = {
     copy({
       targets: [
         {
-          src: '../../node_modules/indigo-ketcher/*.wasm',
+          src: join(indigoDirectory, '*.wasm'),
           dest: 'dist/binaryWasmNoRender',
         },
       ],

@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.base.json",
+  "files": ["src/index.tsx", "src/react-app-env.d.ts"]
+}
