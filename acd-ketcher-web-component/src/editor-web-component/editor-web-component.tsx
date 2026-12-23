@@ -8,7 +8,7 @@ import {
   prepareStructToRender,
   Struct,
   SupportedFormat,
-  CoreEditor,
+  provideEditorInstance,
   ketcherProvider,
 } from 'ketcher-core';
 import { IKCEditor, IKCNullable, KCFormat } from '../kc-types.d';
@@ -67,8 +67,9 @@ class EditorWebComponent extends HTMLElement implements IKCEditor {
             window.ketcher.structService?.destroy?.();
             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
             window.ketcher = null!;
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            ketcherProvider.removeKetcherInstance(this.ketcher?.id);
+            if (this.ketcher?.id) {
+              ketcherProvider.removeKetcherInstance(this.ketcher.id);
+            }
           }}
           // eslint-disable-next-line @typescript-eslint/no-empty-function
           errorHandler={() => {}}
@@ -140,7 +141,7 @@ class EditorWebComponent extends HTMLElement implements IKCEditor {
 
   public async getMolFile(format?: IKCNullable<KCFormat>): Promise<IKCNullable<string>> {
     if (window.isPolymerEditorTurnedOn) {
-      const editor = CoreEditor.provideEditorInstance();
+      const editor = provideEditorInstance();
       editor.switchToMicromolecules();
     }
 

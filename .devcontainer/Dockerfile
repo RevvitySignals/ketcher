@@ -1,4 +1,4 @@
-FROM node:18.19.1
+FROM node:26.15.0
 
 RUN apt-get update \
     && apt-get install -y curl gnupg ca-certificates --no-install-recommends \

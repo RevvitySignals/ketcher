@@ -108,8 +108,8 @@ class ReAtom extends ReObject {
   // this correct even when the visel is translated/rotated in place
   // (e.g. dragging a fragment) without a full atom redraw.
   private labelBoxCount = 0;
-  forceAttrs?: any;
-  highlightStyle: any;
+  forceAttrs?: Record<string, unknown>;
+  highlightStyle: Record<string, unknown>;
   fillColor: string | null | undefined = null;
   fillScale: number | null | undefined = null;
   previewColor: string | null | undefined = null;
@@ -1194,7 +1194,7 @@ class ReAtom extends ReObject {
       const elem = Elements.get(this.a.label);
       const tmpPath = render.paper.text(ps.x, ps.y, text).attr({
         font: options.font,
-        'font-size': options.fontszsubInPx * options.fontLabelRatio,
+        'font-size': options.fontszsubInPx * (options.fontLabelRatio ?? 1),
         fill:
           options.atomColoring && elem
             ? ElementColor[this.a.label]
@@ -2147,7 +2147,7 @@ function showWarning(
 
 function getAamText(atom: ReAtom) {
   let aamText = '';
-  if (atom.a.aam > 0 || typeof atom.a.aam === 'string') aamText += atom.a.aam;
+  if (typeof atom.a.aam === 'string' || atom.a.aam > 0) aamText += atom.a.aam;
   if (atom.a.invRet > 0) {
     if (aamText.length > 0) aamText += ',';
     if (atom.a.invRet === 1) aamText += 'Inv';

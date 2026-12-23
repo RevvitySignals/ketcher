@@ -63,7 +63,7 @@ exports[`InfoModal should be rendered correctly should render Paste shortcut mes
           </div>
         </div>
         <footer
-          class="footer"
+          class="footer acd-footer-class"
         >
           <button
             class="ok"
@@ -134,7 +134,7 @@ exports[`InfoModal should be rendered correctly should render Paste shortcut mes
         </div>
       </div>
       <footer
-        class="footer"
+        class="footer acd-footer-class"
       >
         <button
           class="ok"
@@ -245,7 +245,7 @@ exports[`InfoModal should be rendered correctly should render default error mess
           </div>
         </div>
         <footer
-          class="footer"
+          class="footer acd-footer-class"
         >
           <button
             class="ok"
@@ -292,7 +292,7 @@ exports[`InfoModal should be rendered correctly should render default error mess
         </div>
       </div>
       <footer
-        class="footer"
+        class="footer acd-footer-class"
       >
         <button
           class="ok"

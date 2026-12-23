@@ -23,6 +23,7 @@ import type { Struct } from 'domain/entities/struct';
 import type { Mapping } from './mol.types';
 import utils from './utils';
 import v2000 from './v2000';
+import v3000 from './v3000';
 
 interface SGroupSavingError extends Error {
   id: number;
@@ -36,6 +37,8 @@ function getAtom(mol: Struct, id: number): Atom {
   }
   return atom;
 }
+
+const loadRGroupFragments = true; // TODO: set to load the fragments
 
 /* Parse Mol */
 function parseMol(ctabLines: string[], ignoreChiralFlag?: boolean): Struct {
@@ -59,6 +62,9 @@ function parseCTab(ctabLines: string[], ignoreChiralFlag?: boolean): Struct {
   if (version === 'V2000') {
     return v2000.parseCTabV2000(ctabLines, countsSplit, ignoreChiralFlag);
   }
+  if (version === 'V3000') {
+    return v3000.parseCTabV3000(ctabLines, !loadRGroupFragments);
+  }
   throw new Error('Molfile version unknown: ' + version);
 }
 
@@ -69,6 +75,9 @@ function parseRxn(
   ignoreChiralFlag?: boolean,
 ): Struct {
   const version = ctabLines[0].trim().split(/\s+/)[1];
+  if (version === 'V3000') {
+    return v3000.parseRxn3000(ctabLines, shouldReactionRelayout);
+  }
   if (version && version !== 'V2000') {
     throw new Error('Rxnfile version unknown: ' + version);
   }

@@ -38,7 +38,7 @@ const PeriodicTableComponent = (props: { onAtomSelected?: (label: string) => voi
 
   return (
     <div className="acd-periodic-table-wrapper">
-      <AtomInfo el={currentElement} isInfo={isInfo} />
+      <AtomInfo el={currentElement as Element} isInfo={isInfo} />
 
       <ElementsTable
         value={selectedLabel}

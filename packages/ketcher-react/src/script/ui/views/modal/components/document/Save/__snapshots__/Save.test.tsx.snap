@@ -158,7 +158,7 @@ exports[`Save Dialog should be rendered correctly should render opened file form
           </div>
         </div>
         <footer
-          class="footer"
+          class="footer acd-footer-class"
         >
           <button
             class="saveTmpl"
@@ -569,7 +569,7 @@ exports[`Save Dialog should be rendered correctly should render opened file form
         </div>
       </div>
       <footer
-        class="footer"
+        class="footer acd-footer-class"
       >
         <button
           class="saveTmpl"

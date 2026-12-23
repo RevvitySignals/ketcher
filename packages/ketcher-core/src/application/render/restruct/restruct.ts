@@ -842,18 +842,23 @@ class ReStruct {
     this.corrArrowsChanged.forEach((_value, id) => {
       const arrow = this.corrArrows.get(id);
 
-      arrow.show(this, options);
+      arrow?.show(this, options);
     });
   }
 
   setCorrArrows(params) {
     const ids: string[] = [];
 
-    this.corrArrows.forEach((arr) => {
-      const corr = arr as ReCorrArrow;
+    this.corrArrows.forEach((corr) => {
       corr.hideArrowTooltip();
 
-      corr.visel.paths.forEach((path) => {
+      corr.visel.paths.forEach((rawPath) => {
+        const path = rawPath as unknown as {
+          type?: string;
+          length: number;
+          id: string;
+          [index: number]: { id: string };
+        };
         if (path.type === 'set') {
           for (let i = 0; i < path.length; i++) {
             const id = path[i].id;
@@ -864,7 +869,7 @@ class ReStruct {
         }
       });
 
-      this.clearVisel(arr.visel);
+      this.clearVisel(corr.visel);
     });
 
     this.render.clearMarkers(ids);

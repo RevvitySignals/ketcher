@@ -20,7 +20,7 @@ export async function renderStructure(
   model: RendererModel,
 ): Promise<void> {
   for (const key in model) {
-    element[key] = model[key];
+    (element as unknown as Record<string, unknown>)[key] = model[key as keyof RendererModel];
   }
 
   return element.update();

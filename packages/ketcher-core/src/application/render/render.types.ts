@@ -115,6 +115,7 @@ export type RenderOptions = {
   // Converted
   fontszInPx: number;
   fontszsubInPx: number;
+  fontLabelRatio?: number;
   bondSpacingInPx: number;
   bondThicknessInPx: number;
   stereoBondWidthInPx: number;

@@ -210,6 +210,14 @@ export interface Selection {
   [MULTITAIL_ARROW_KEY]?: Array<number>;
 }
 
+type TrackedDomEvent = {
+  target: Node;
+  eventName: string;
+  eventListener: EventListenerOrEventListenerObject;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  subHandler: (event: any) => boolean;
+};
+
 export type FinishNewMonomersCreationOptions = {
   rnaPresetName?: string;
   phosphatePosition?: '3' | '5';
@@ -303,12 +311,7 @@ class Editor implements KetcherEditor {
   lastEvent: Event | null;
   macromoleculeConvertionError: string | null | undefined;
 
-  domEvents: {
-    target: Node;
-    eventName: string;
-    eventListener: EventListenerOrEventListenerObject;
-    subHandler: (event: any) => void;
-  }[] = [];
+  domEvents: TrackedDomEvent[] = [];
 
   constructor(
     ketcherId: string,
@@ -4291,19 +4294,9 @@ function useToolIfNeeded(
 function domEventSetup(
   editor: Editor,
   clientArea: HTMLElement,
-): {
-  target: Node;
-  eventName: string;
-  eventListener: EventListenerOrEventListenerObject;
-  subHandler: (event: any) => void;
-}[] {
+): TrackedDomEvent[] {
   // TODO: addEventListener('resize', ...);
-  const res: {
-    target: Node;
-    eventName: string;
-    eventListener: EventListenerOrEventListenerObject;
-    subHandler: (event: any) => void;
-  }[] = [];
+  const res: TrackedDomEvent[] = [];
   const trackedDomEvents: {
     target: Node;
     eventName: string;
@@ -4389,6 +4382,7 @@ function domEventSetup(
           // click on scroll
           editor.hover(null);
         } else {
+          // eslint-disable-next-line react-hooks/rules-of-hooks
           const isToolUsed = useToolIfNeeded(
             editor,
             toolEventHandler,

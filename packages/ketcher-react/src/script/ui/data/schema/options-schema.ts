@@ -332,7 +332,7 @@ function getModifiedOptions(
 }
 const acdDefaultOptions = getModifiedOptions(ketDefaultOptions, {
   showStereoFlags: false,
-  stereoLabelStyle: StereLabelStyleType.On,
+  stereoLabelStyle: StereoLabelStyleType.On,
   ignoreChiralFlag: true,
 });
 

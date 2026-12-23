@@ -1,7 +1,11 @@
-import { LayerMap, ReStruct, Render, Scale, Vec2 } from 'src';
+import { Vec2 } from 'domain/entities/vec2';
+import { Scale } from 'domain/helpers';
+import type { Render } from '../raphaelRender';
+import type ReStruct from './restruct';
+import { LayerMap } from './generalEnumTypes';
 import ReObject from './reobject';
-import ReAtom from './reatom';
-import CorrArrow from 'domain/entities/corrarrow';
+import type ReAtom from './reatom';
+import type CorrArrow from 'domain/entities/corrarrow';
 import util from '../util';
 
 function shiftBondEnd(atom, pos0, dir, margin, defaultMargin) {
@@ -106,8 +110,8 @@ function makeArc(render, options, arrow: ReCorrArrow, highlighted) {
     (arrow.connected
       ? v.length()
       : arrow.avgBondLength
-      ? arrow.avgBondLength
-      : v.length()) *
+        ? arrow.avgBondLength
+        : v.length()) *
     (1 - Math.sqrt(3) / 2);
 
   if (arrow.connected) {
@@ -217,7 +221,7 @@ export class ReCorrArrow extends ReObject {
   public p1: Vec2 | undefined;
   public p2: Vec2 | undefined;
   public connected = false;
-  public tooltipTimeOut: NodeJS.Timeout | undefined;
+  public tooltipTimeOut: ReturnType<typeof setTimeout> | undefined;
   public popupTxt: object | undefined;
   public popup: object | undefined;
 

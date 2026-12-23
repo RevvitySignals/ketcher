@@ -67,7 +67,7 @@ module.exports = function (config) {
             ],
           },
           {
-            test: /src\/tests\/examples\/.*\.svg/,
+            test: /src[\\/]tests[\\/]examples[\\/].*\.svg/,
             type: 'asset/source',
           },
         ],

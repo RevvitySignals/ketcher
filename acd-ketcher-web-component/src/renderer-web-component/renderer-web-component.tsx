@@ -1,7 +1,7 @@
 import {
   Atom,
   Vec2,
-  StereLabelStyleType,
+  StereoLabelStyleType,
   Render,
   Scale,
   Box2Abs,
@@ -10,6 +10,8 @@ import {
   ReAtom,
   Struct,
   MeasurementUnits,
+  ShowHydrogenLabels,
+  StereoColoringType,
 } from 'ketcher-core';
 import { isPointInPolygon } from 'ketcher-react';
 import {
@@ -185,7 +187,7 @@ export class RendererWebComponent extends HTMLElement implements IKCRenderer {
     hideTerminalLabels: false,
     carbonExplicitly: false,
     showCharge: true,
-    showHydrogenLabels: 'Terminal and Hetero',
+    showHydrogenLabels: ShowHydrogenLabels.TerminalAndHetero,
     showValence: true,
     aromaticCircle: true,
     zoom: 1,
@@ -248,7 +250,7 @@ export class RendererWebComponent extends HTMLElement implements IKCRenderer {
     colorOfAbsoluteCenters: '#ff0000',
     colorOfAndCenters: '#0000cd',
     colorOfOrCenters: '#228b22',
-    colorStereogenicCenters: 'LabelsOnly',
+    colorStereogenicCenters: StereoColoringType.LabelsOnly,
     autoFadeOfStereoLabels: true,
     absFlagLabel: 'ABS',
     andFlagLabel: 'AND Enantiomer',
@@ -274,7 +276,7 @@ export class RendererWebComponent extends HTMLElement implements IKCRenderer {
     autoScaleMargin: 20,
     showAtomIds: false,
     hideChiralFlag: true,
-    stereoLabelStyle: StereLabelStyleType.On,
+    stereoLabelStyle: StereoLabelStyleType.On,
     atomSelectionPlateRadius: 7 * 1.2,
     font: '30px Arial',
     fontsz: 7,
@@ -494,8 +496,12 @@ export class RendererWebComponent extends HTMLElement implements IKCRenderer {
   }
 
   public highlightArrow(id: IKCNullable<string>): void {
-    this.renderer?.ctab.corrArrows.forEach((arrow) => {
-      arrow.setHover(arrow.id === id, this.renderer);
+    const renderer = this.renderer;
+    if (!renderer) {
+      return;
+    }
+    renderer.ctab.corrArrows.forEach((arrow) => {
+      arrow.setHover(arrow.id === id, renderer);
     });
   }
 
@@ -847,8 +853,12 @@ export class RendererWebComponent extends HTMLElement implements IKCRenderer {
   }
 
   private clearArrowsHighlight(): void {
-    this.renderer?.ctab.corrArrows.forEach((arrow) => {
-      arrow.setHover(false, this.renderer);
+    const renderer = this.renderer;
+    if (!renderer) {
+      return;
+    }
+    renderer.ctab.corrArrows.forEach((arrow) => {
+      arrow.setHover(false, renderer);
     });
   }
 
@@ -1011,7 +1021,7 @@ export class RendererWebComponent extends HTMLElement implements IKCRenderer {
     ctab?.atoms.forEach((atom, key) => {
       const ai = atomsInfo?.find((val) => val.index === key);
       atom.a.aam = ai?.label ?? 0;
-      atom.forceAttrs = ai?.customCssLabelStyle ? ai.customCssLabelStyle : undefined;
+      atom.forceAttrs = ai?.customCssLabelStyle ? { ...ai.customCssLabelStyle } : undefined;
       ctab.markAtom(key, 1);
     });
   }
