@@ -14,6 +14,14 @@ import alias from '@rollup/plugin-alias';
 import { license } from '../../license-banner.mjs';
 import replace from '@rollup/plugin-replace';
 import OMT from '@surma/rollup-plugin-off-main-thread';
+import { createRequire } from 'node:module';
+import { dirname } from 'node:path';
+
+// indigo-ketcher may be hoisted or linked into this package's own node_modules
+// (local build), so resolve the folder instead of assuming the root node_modules.
+const indigoKetcherDir = dirname(
+  createRequire(import.meta.url).resolve('indigo-ketcher'),
+).replaceAll('\\', '/');
 
 const mode = {
   PRODUCTION: 'production',
@@ -142,7 +150,7 @@ const configWithWasmFetch = {
     copy({
       targets: [
         {
-          src: '../../node_modules/indigo-ketcher/*.wasm',
+          src: `${indigoKetcherDir}/*.wasm`,
           dest: 'dist/binaryWasm',
         },
       ],
@@ -204,7 +212,7 @@ const configWithWasmWithoutRender = {
     copy({
       targets: [
         {
-          src: '../../node_modules/indigo-ketcher/*.wasm',
+          src: `${indigoKetcherDir}/*.wasm`,
           dest: 'dist/binaryWasmNoRender',
         },
       ],
