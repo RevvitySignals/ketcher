@@ -205,7 +205,7 @@ function mapWarningGroup(property: string) {
 function createTimeoutWrapper<T>(
   eventEmitter: EventEmitter,
   workerEvent: WorkerEvent,
-  action: (data: OutputMessageWrapper<T>) => void,
+  action: (data: OutputMessageWrapper<T>) => boolean | void,
   timeout: number = DEFAULT_WORKER_TIMEOUT,
 ): {
   setup: () => void;
@@ -213,18 +213,30 @@ function createTimeoutWrapper<T>(
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
   const wrappedAction = (data: OutputMessageWrapper<T>) => {
+    // The same worker response is emitted to every pending request of this
+    // type. The first handler (requests are handled by the worker in order)
+    // that accepts it claims it, so the other pending requests keep waiting
+    // for their own responses instead of being dropped.
+    if (data.claimed) {
+      return;
+    }
+    // `false` means the response belongs to another request
+    if (action(data) === false) {
+      return;
+    }
+    data.claimed = true;
     if (timeoutId) {
       clearTimeout(timeoutId);
     }
-    action(data);
+    eventEmitter.removeListener(workerEvent, wrappedAction);
   };
 
   const setup = () => {
-    eventEmitter.once(workerEvent, wrappedAction);
+    eventEmitter.on(workerEvent, wrappedAction);
 
     if (timeout !== 0) {
       timeoutId = setTimeout(() => {
-        eventEmitter.off(workerEvent, wrappedAction);
+        eventEmitter.removeListener(workerEvent, wrappedAction);
         throw new Error(`${workerEvent} operation timeout after ${timeout}ms`);
       }, timeout);
     }
@@ -403,18 +415,19 @@ class IndigoService implements StructService {
       const action = ({ data }: OutputMessageWrapper) => {
         console.log('convert action', data);
         const msg: OutputMessage<string> = data;
-        if (msg.inputData === struct) {
-          this.EE.removeListener(WorkerEvent.Convert, action);
-          if (!msg.hasError) {
-            const result: ConvertResult = {
-              struct: msg.payload,
-              format: outputFormat,
-            };
-            resolve(result);
-          } else {
-            reject(new Error(msg.error));
-          }
+        if (msg.inputData !== struct) {
+          return false;
         }
+        if (!msg.hasError) {
+          const result: ConvertResult = {
+            struct: msg.payload,
+            format: outputFormat,
+          };
+          resolve(result);
+        } else {
+          reject(new Error(msg.error));
+        }
+        return true;
       };
 
       const wrapper = createTimeoutWrapper(
@@ -870,14 +883,15 @@ class IndigoService implements StructService {
     return new Promise((resolve, reject) => {
       const action = ({ data }: OutputMessageWrapper) => {
         const msg: OutputMessage<string> = data;
-        if (msg.inputData === inputData) {
-          this.EE.removeListener(WorkerEvent.GenerateImageAsBase64, action);
-          if (!msg.hasError) {
-            resolve(msg.payload);
-          } else {
-            reject(new Error(msg.error));
-          }
+        if (msg.inputData !== inputData) {
+          return false;
         }
+        if (!msg.hasError) {
+          resolve(msg.payload);
+        } else {
+          reject(new Error(msg.error));
+        }
+        return true;
       };
 
       const wrapper = createTimeoutWrapper(

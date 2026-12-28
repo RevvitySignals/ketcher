@@ -222,4 +222,6 @@ export interface InputMessage<T> {
 
 export interface OutputMessageWrapper<T = string> {
   data: OutputMessage<T>;
+  // set by the first pending request that handled this response
+  claimed?: boolean;
 }
