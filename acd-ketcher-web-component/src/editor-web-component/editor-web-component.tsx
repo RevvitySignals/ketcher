@@ -12,6 +12,7 @@ import {
   ketcherProvider,
 } from 'ketcher-core';
 import { IKCEditor, IKCNullable, KCFormat } from '../kc-types.d';
+import { rescaleStruct } from '../utils/rescale-struct';
 import { createRoot, Root } from 'react-dom/client';
 import '../editor-styles.scss';
 
@@ -191,7 +192,7 @@ class EditorWebComponent extends HTMLElement implements IKCEditor {
       struct = this.getMoleculeFromSerializer(molFile);
     }
 
-    struct.rescale();
+    rescaleStruct(struct);
     this.ketcher?.editor.struct(struct);
     this.ketcher?.editor.zoomAccordingContent(struct);
     this.ketcher?.editor.centerStruct();

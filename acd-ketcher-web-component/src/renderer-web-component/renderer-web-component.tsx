@@ -35,6 +35,7 @@ import {
   getSkelAtom,
 } from '../utils/collect-atoms-by-max-dist';
 import { StructDeserializer, findMarkushShadows } from '../utils/struct-deserializer';
+import { rescaleStruct } from '../utils/rescale-struct';
 import './renderer-web-component.scss';
 import { PromiseRef } from '../utils/promise-ref';
 
@@ -532,7 +533,7 @@ export class RendererWebComponent extends HTMLElement implements IKCRenderer {
     struct?.initHalfBonds();
     struct?.initNeighbors();
     struct?.setImplicitHydrogen();
-    struct?.rescale();
+    rescaleStruct(struct);
     this.renderer?.setViewBox({ minX: 0, minY: 0, width: this.size.x, height: this.size.y });
     this.renderer?.scrollbar.destroy();
     this.renderer?.setMolecule(struct);
