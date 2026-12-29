@@ -27,6 +27,11 @@ acd-ketcher-periodic-table {
   display: block;
 }
 
+// ketcher 3.8+ breaks long words in the atom info box (e.g. "107.8682" -> "107.868" + "2")
+.acd-atom-info.acd-atom-info {
+  overflow-wrap: normal;
+}
+
 .acd-periodic-table-wrapper {
   position: relative;
   margin-bottom: 10px;
